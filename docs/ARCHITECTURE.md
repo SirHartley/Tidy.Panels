@@ -31,7 +31,7 @@ Technical routing for the current implementation, checked against game `0.98.5a-
 | Stray 1 px line right of a folded unfold tile while it glows | `ButtonHighlightPatch.skipNegativeFill`; [highlight patch target](#patch-target) |
 | No set course arrows in the commodity tooltip price tables | `data/config/LunaSettings.csv` `tidypanels_course_arrows` -> `CourseSettings.courseArrows` -> PatchLib log lines for `CourseArrowPatch` -> [commodity tooltip contract](#commodity-tooltip) |
 | Clicking a set course arrow closes the tooltip or does nothing | `CourseArrow.processInput` -> `SectorAPI.layInCourseFor`; the arrow must stay outside the table, see [commodity tooltip contract](#commodity-tooltip) |
-| Set course arrow in the wrong place, wrong color or not lit for the current course | `CourseRow.run` (anchor on the Dist cell) -> `CourseArrow.SIZE` / `INSET` / `render` |
+| Set course arrow in the wrong place, wrong color or not lit for the current course | `CourseRow.run` (hands the Dist cell to the arrow) -> `CourseArrow.place` -> `CourseArrow.SIZE` / `INSET` / `render` |
 
 ## Registration and lifecycle
 
@@ -89,8 +89,8 @@ Use `rg --files jars/src/tidypanels` for the complete inventory.
 | File | Owner / connection |
 |---|---|
 | `commodities/CourseArrowPatch.java` | Redirect around `setAfterCreate(Runnable)` in the commodity tooltip's `createImpl`: when the setting is on, takes the row's market from vanilla's runnable and passes a `CourseRow` that runs vanilla's runnable first |
-| `commodities/CourseRow.java` | The wrapped after create runnable of one price table row: runs vanilla's step (its direction arrow), then adds one `CourseArrow` panel to the tooltip and anchors it on the row's Dist cell; later runs only anchor it on the new cell |
-| `commodities/CourseArrow.java` | The arrow panel: draws `codex` / `nav_forward` at 16 px, 5 px inside the Dist cell's right edge, base UI color at 75 % alpha, bright UI color under the cursor, positive highlight color when its market is the current course target; a left click on it consumes the click, lays in a course and plays `ui_button_pressed` |
+| `commodities/CourseRow.java` | The wrapped after create runnable of one price table row: runs vanilla's step (its direction arrow), then adds one `CourseArrow` panel to the tooltip and hands it the row's Dist cell; later runs hand it the new cell |
+| `commodities/CourseArrow.java` | The arrow panel: on its first input or render after each row run, places itself with `inTL` on the tooltip 5 px inside the Dist cell's right edge; draws `codex` / `nav_forward` at 16 px, base UI color at 75 % alpha, bright UI color under the cursor, positive highlight color when its market is the current course target; a left click on it consumes the click, lays in a course and plays `ui_button_pressed` |
 | `commodities/CourseSettings.java` | `tidypanels_course_arrows` id, default and reader |
 
 ## Contracts
@@ -160,7 +160,7 @@ Evidence: decompiled `0.98.5a-RC6` `starfarer_obf.jar`, checked against `0.98.5a
 
 - `CargoTooltipFactory` (`com.fs.starfarer.ui.impl`) builds the commodity tooltip as an anonymous `StandardTooltipV2Expandable` (a `TooltipMakerAPI`). Its `createImpl(boolean expanded)` adds the best places to sell and buy tables only when expanded (F1) and the player is in comm relay range: six columns each, Dist (ly) last, 20 px rows. Each row gets `setAfterCreate(Runnable)` with an anonymous runnable that captures the row's `MarketAPI` and puts vanilla's direction arrow into the Star system cell with `inRMid(5)`. The cargo grid (`CargoDataGridView`) and the commodity detail dialog use this tooltip. `SettingsAPI.addCommodityInfoToTooltip` builds the same tables in a static method, which this patch does not reach.
 - Only `CargoTooltipFactory` and the load game dialog call `setAfterCreate`; the row class runs the runnable at the end of every `sizeChanged`, after it rebuilt its cells and its one label per column (`getLabels()`), so it can run more than once per row.
-- A table in a tooltip has `setSkipInputProcessing(true)` unless the tooltip forces input, so nothing inside a row gets input. The arrow is a `CustomPanelAPI` added to the tooltip with `addCustomDoNotSetPosition` (which leaves the tooltip's layout cursor alone) and placed with `rightOfMid(cell, -(16 + 5))`; relative positions use absolute coordinates and recompute with their anchor.
+- A table in a tooltip has `setSkipInputProcessing(true)` unless the tooltip forces input, so nothing inside a row gets input. The arrow is a `CustomPanelAPI` added to the tooltip with `addCustomDoNotSetPosition` (which leaves the tooltip's layout cursor alone) and placed with `inTL` on its parent at the cell's offset. It must not anchor on the cell: a position may only anchor on a sibling, and the tooltip panel throws `May only anchor on siblings` when it sorts its children, at the latest when the tooltip is removed. The rows run while `addTable` sizes the table, before the table is attached to the tooltip, so the offset is taken on the arrow's first input or render; after that the arrow and the table both hang from the tooltip's top and move together.
 - An expanded tooltip consumes mouse moves inside itself, so its hover logic never sees the cursor leave while it is over the tooltip. The cargo grid places the tooltip 20 px above the stack's center, overlapping the stack, so the cursor can move into it. The hover logic hides the tooltip on any unconsumed key or mouse button event except a button release, so the arrow consumes the left click on itself.
 - `SectorAPI.layInCourseFor` is the call the intel map's Lay in course uses; `getUIData().getCourseTarget()` is the current target.
 

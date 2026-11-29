@@ -6,6 +6,7 @@ import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
+import com.fs.starfarer.api.ui.UIComponentAPI;
 import com.fs.starfarer.api.util.Misc;
 
 import java.awt.Color;
@@ -21,19 +22,22 @@ final class CourseArrow extends BaseCustomUIPanelPlugin {
     private final SectorEntityToken target;
     private final SpriteAPI sprite = Global.getSettings().getSprite("codex", "nav_forward");
     private PositionAPI position;
+    private UIComponentAPI cell;
+    private boolean placed;
 
     CourseArrow(SectorEntityToken target) {
         this.target = target;
     }
 
-    @Override
-    public void positionChanged(PositionAPI position) {
+    void follow(PositionAPI position, UIComponentAPI cell) {
         this.position = position;
+        this.cell = cell;
+        placed = false;
     }
 
     @Override
     public void render(float alphaMult) {
-        if (position == null) return;
+        place();
         boolean onCourse = target == Global.getSector().getUIData().getCourseTarget();
         boolean hovered = contains(Global.getSettings().getMouseX(), Global.getSettings().getMouseY());
         Color color = onCourse ? Misc.getPositiveHighlightColor() : hovered ? Misc.getBrightPlayerColor() : Misc.getBasePlayerColor();
@@ -46,7 +50,7 @@ final class CourseArrow extends BaseCustomUIPanelPlugin {
     // an unconsumed click closes the tooltip
     @Override
     public void processInput(List<InputEventAPI> events) {
-        if (position == null) return;
+        place();
         for (InputEventAPI event : events) {
             if (event.isConsumed() || !event.isLMBEvent() || !contains(event.getX(), event.getY())) continue;
             event.consume();
@@ -54,6 +58,18 @@ final class CourseArrow extends BaseCustomUIPanelPlugin {
             Global.getSector().layInCourseFor(target);
             Global.getSoundPlayer().playUISound("ui_button_pressed", 1f, 1f);
         }
+    }
+
+    // anchoring on the cell throws when the tooltip sorts its children, the cell is no sibling
+    // rows run before their table is attached, so the offset is taken once the tooltip shows
+    private void place() {
+        if (placed) return;
+        PositionAPI parent = position.getParent();
+        PositionAPI box = cell.getPosition();
+        position.setSize(SIZE, box.getHeight());
+        position.inTL(box.getX() + box.getWidth() - SIZE - INSET - parent.getX(),
+                parent.getY() + parent.getHeight() - box.getY() - box.getHeight());
+        placed = true;
     }
 
     private boolean contains(float x, float y) {

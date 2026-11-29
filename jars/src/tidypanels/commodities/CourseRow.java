@@ -14,15 +14,15 @@ final class CourseRow implements Runnable {
 
     private final Runnable vanilla;
     private final TooltipMakerAPI tooltip;
-    private final SectorEntityToken target;
     private final MethodRef labels;
-    private CustomPanelAPI arrow;
+    private final CourseArrow arrow;
+    private CustomPanelAPI panel;
 
     CourseRow(Runnable vanilla, TooltipMakerAPI tooltip, SectorEntityToken target, MethodRef labels) {
         this.vanilla = vanilla;
         this.tooltip = tooltip;
-        this.target = target;
         this.labels = labels;
+        arrow = new CourseArrow(target);
     }
 
     @Override
@@ -32,12 +32,11 @@ final class CourseRow implements Runnable {
         if (cells.isEmpty() || !(cells.get(cells.size() - 1) instanceof UIComponentAPI last)) return;
         UIPanelAPI cell = last.getParent();
         if (cell == null) return;
-        // tables in tooltips skip input, so the arrow sits on the tooltip itself and follows the cell
-        if (arrow == null) {
-            arrow = Global.getSettings().createCustom(CourseArrow.SIZE, cell.getPosition().getHeight(), new CourseArrow(target));
-            tooltip.addCustomDoNotSetPosition(arrow);
+        // tables in tooltips skip input, so the arrow sits on the tooltip itself
+        if (panel == null) {
+            panel = Global.getSettings().createCustom(CourseArrow.SIZE, cell.getPosition().getHeight(), arrow);
+            tooltip.addCustomDoNotSetPosition(panel);
         }
-        arrow.getPosition().setSize(CourseArrow.SIZE, cell.getPosition().getHeight());
-        arrow.getPosition().rightOfMid(cell, -(CourseArrow.SIZE + CourseArrow.INSET));
+        arrow.follow(panel.getPosition(), cell);
     }
 }

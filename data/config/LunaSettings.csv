@@ -6,3 +6,5 @@ tidypanels_tile_unfold,Tile unfold,Radio,On hover,"On hover,On click,Never",Tile
 tidypanels_unfold_time,Unfold time,Double,0.1,,Seconds to expand a tile with On hover or On click. Default: 0.1. Set to 0 for instant expansion. Reopen the screen to apply.,0,1,
 tidypanels_selected_highlight,Selected button highlight,Radio,Animated,"Off,Bright band,Animated",Animated (default): lights move around the selected button in its faction's color. Bright band: a fixed outline. Off: vanilla appearance. Reopen the screen to apply.,,,
 tidypanels_fix_corners,Fix button corners,Boolean,TRUE,,Trims square background corners that stick out past the button frame. On by default. Reopen the screen to apply.,,,
+tidypanels_commodities_header,Commodity tooltip,Header,Commodity tooltip,,,,,
+tidypanels_course_arrows,Set course arrows,Boolean,TRUE,,Adds an arrow to each row of the price tables in a commodity's tooltip (F1). Click it to set course to that market. On by default.,,,

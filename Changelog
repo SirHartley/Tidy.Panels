@@ -8,6 +8,9 @@ None
 
 --------------------------- Changelog -----------------------------
 
+1.2.a - UNRELEASED
+Added - Set course arrows: click the arrow on a commodity price table row to set course there
+
 1.1.c
 Adjusted - Five per row is now the default layout (was Tiles)
 Note - Existing installs keep their saved layout

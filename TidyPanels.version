@@ -5,8 +5,8 @@
     {
         "major":1,
         "minor":1,
-        "patch":"b"
+        "patch":"c"
     },
-    "directDownloadURL":"https://github.com/SirHartley/Tidy.Panels/releases/download/1.1.b/Tidy.Panels-1.1.b.zip",
+    "directDownloadURL":"https://github.com/SirHartley/Tidy.Panels/releases/download/1.1.c/Tidy.Panels-1.1.c.zip",
     "changelogURL":"https://raw.githubusercontent.com/SirHartley/Tidy.Panels/refs/heads/master/Changelog",
 }

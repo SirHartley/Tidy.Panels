@@ -1,5 +1,6 @@
 package tidypanels.tools;
 
+import tidypanels.commodities.CourseSettings;
 import tidypanels.submarkets.ButtonLayout;
 import tidypanels.submarkets.LayoutSettings;
 import tidypanels.submarkets.OutlineRing;
@@ -333,6 +334,7 @@ public final class LayoutChecks {
         List<String> highlight = null;
         List<String> corners = null;
         List<String> oneRow = null;
+        List<String> arrows = null;
         List<String> order = new ArrayList<>();
         for (String line : lines.subList(1, lines.size())) {
             List<String> cells = cells(line);
@@ -343,6 +345,7 @@ public final class LayoutChecks {
             if (cells.get(0).equals(LayoutSettings.SELECTED_HIGHLIGHT)) highlight = cells;
             if (cells.get(0).equals(LayoutSettings.FIX_CORNERS)) corners = cells;
             if (cells.get(0).equals(LayoutSettings.VANILLA_ONE_ROW)) oneRow = cells;
+            if (cells.get(0).equals(CourseSettings.COURSE_ARROWS)) arrows = cells;
             if (!cells.get(2).equals("Header")) order.add(cells.get(0));
         }
         require(time != null, "unfold time setting registered");
@@ -358,7 +361,8 @@ public final class LayoutChecks {
         require(LayoutSettings.unfoldTime(5.0) == LayoutSettings.UNFOLD_TIME_MAX, "time clamped at the maximum");
         require(LayoutSettings.unfoldTime(0.3) == 0.3f, "time kept");
         require(order.equals(List.of(LayoutSettings.LAYOUT, LayoutSettings.VANILLA_ONE_ROW, LayoutSettings.TILE_UNFOLD, LayoutSettings.UNFOLD_TIME,
-                LayoutSettings.SELECTED_HIGHLIGHT, LayoutSettings.FIX_CORNERS)), "settings in the agreed order: " + order);
+                LayoutSettings.SELECTED_HIGHLIGHT, LayoutSettings.FIX_CORNERS, CourseSettings.COURSE_ARROWS)),
+                "settings in the agreed order: " + order);
         require(tileUnfold != null, "tile unfold setting registered");
         require(tileUnfold.get(2).equals("Radio"), "tile unfold is a radio");
         require(TileUnfold.DEFAULT == TileUnfold.HOVER, "on hover is the default tile unfold");
@@ -404,6 +408,13 @@ public final class LayoutChecks {
         require(LayoutSettings.vanillaOneRow((Boolean) null) == LayoutSettings.VANILLA_ONE_ROW_DEFAULT,
                 "missing vanilla one row falls back");
         require(LayoutSettings.vanillaOneRow(Boolean.TRUE), "vanilla one row on kept");
+        require(arrows != null, "course arrows setting registered");
+        require(arrows.get(2).equals("Boolean"), "course arrows is a boolean");
+        require(Boolean.parseBoolean(arrows.get(3).toLowerCase()) == CourseSettings.COURSE_ARROWS_DEFAULT, "course arrows default");
+        require(CourseSettings.COURSE_ARROWS_DEFAULT, "course arrows are on by default");
+        require(!arrows.get(5).isBlank(), "course arrows help text");
+        require(CourseSettings.courseArrows((Boolean) null) == CourseSettings.COURSE_ARROWS_DEFAULT, "missing course arrows falls back");
+        require(!CourseSettings.courseArrows(Boolean.FALSE), "course arrows off kept");
         require(row != null, "layout setting registered");
         require(row.get(2).equals("Radio"), "layout is a radio");
         require(ButtonLayout.DEFAULT == ButtonLayout.FIVE_PER_ROW, "five per row is the default layout");

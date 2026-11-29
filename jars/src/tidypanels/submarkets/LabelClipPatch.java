@@ -6,7 +6,6 @@ import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.UIComponentAPI;
 import com.fs.starfarer.api.ui.UIPanelAPI;
-import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import patchlib.api.context.MethodCallContext;
 import patchlib.api.match.ClassMatch;
@@ -16,16 +15,12 @@ import patchlib.api.patch.Patch;
 import patchlib.api.patch.RedirectMethodCall;
 
 import java.awt.Color;
-import java.nio.IntBuffer;
 
 // 0.98.5a-RC6: com.fs.starfarer.campaign.ui.C, the submarket button render panel; the only class in its package with this constructor
 @Patch(target = @ClassMatch(subtype = UIPanelAPI.class, packageName = "com.fs.starfarer.campaign.ui",
         methodMatches = @MethodMatch(methodType = MethodType.CONSTRUCTOR,
                 parameterTypes = {String.class, String.class, Color.class, Color.class, Color.class})))
 public class LabelClipPatch {
-
-    // render thread only; lwjgl needs room for 16 ints
-    private static final IntBuffer BOX = BufferUtils.createIntBuffer(16);
 
     // the name is the only LabelAPI rendered in renderImpl, the icon renders through a class that is no LabelAPI
     @RedirectMethodCall(target = @MethodMatch(methodName = "renderImpl", parameterCount = 1),
@@ -37,24 +32,30 @@ public class LabelClipPatch {
             return;
         }
         PositionAPI position = panel.getPosition();
+        float left = position.getX() + SubmarketGrid.BORDER;
+        float right = position.getX() + position.getWidth() - SubmarketGrid.BORDER;
+        float bottom = position.getY();
+        float top = position.getY() + position.getHeight();
+        // no glGet here, it makes the cpu wait on the gpu; ancestor bounds stand in for active clips, zero size ones clip nothing
+        for (UIPanelAPI parent = panel.getParent(); parent != null; parent = parent.getParent()) {
+            PositionAPI bounds = parent.getPosition();
+            if (bounds.getWidth() <= 0f || bounds.getHeight() <= 0f) continue;
+            left = Math.max(left, bounds.getX());
+            right = Math.min(right, bounds.getX() + bounds.getWidth());
+            bottom = Math.max(bottom, bounds.getY());
+            top = Math.min(top, bounds.getY() + bounds.getHeight());
+        }
         SettingsAPI settings = Global.getSettings();
         // same virtual to framebuffer scale the vanilla clip stack uses
         float scaleX = settings.getScreenWidthPixels() / settings.getScreenWidth();
         float scaleY = settings.getScreenHeightPixels() / settings.getScreenHeight();
-        int left = Math.round((position.getX() + SubmarketGrid.BORDER) * scaleX);
-        int right = Math.round((position.getX() + position.getWidth() - SubmarketGrid.BORDER) * scaleX);
-        int bottom = Math.round(position.getY() * scaleY);
-        int top = Math.round((position.getY() + position.getHeight()) * scaleY);
+        int x0 = Math.round(left * scaleX);
+        int x1 = Math.round(right * scaleX);
+        int y0 = Math.round(bottom * scaleY);
+        int y1 = Math.round(top * scaleY);
         GL11.glPushAttrib(GL11.GL_SCISSOR_BIT);
-        if (GL11.glIsEnabled(GL11.GL_SCISSOR_TEST)) {
-            GL11.glGetInteger(GL11.GL_SCISSOR_BOX, BOX);
-            left = Math.max(left, BOX.get(0));
-            bottom = Math.max(bottom, BOX.get(1));
-            right = Math.min(right, BOX.get(0) + BOX.get(2));
-            top = Math.min(top, BOX.get(1) + BOX.get(3));
-        }
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(left, bottom, Math.max(0, right - left), Math.max(0, top - bottom));
+        GL11.glScissor(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
         try {
             context.call();
         } finally {

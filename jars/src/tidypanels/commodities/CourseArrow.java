@@ -6,7 +6,6 @@ import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
-import com.fs.starfarer.api.ui.UIComponentAPI;
 import com.fs.starfarer.api.util.Misc;
 
 import java.awt.Color;
@@ -21,36 +20,34 @@ final class CourseArrow extends BaseCustomUIPanelPlugin {
 
     private final SectorEntityToken target;
     private final SpriteAPI sprite = Global.getSettings().getSprite("codex", "nav_forward");
-    private PositionAPI position;
-    private UIComponentAPI cell;
-    private boolean placed;
+    private PositionAPI host;
+    private PositionAPI cell;
 
     CourseArrow(SectorEntityToken target) {
         this.target = target;
     }
 
-    void follow(PositionAPI position, UIComponentAPI cell) {
-        this.position = position;
+    void follow(PositionAPI host, PositionAPI cell) {
+        this.host = host;
         this.cell = cell;
-        placed = false;
     }
 
     @Override
     public void render(float alphaMult) {
-        place();
+        if (!attached()) return;
         boolean onCourse = target == Global.getSector().getUIData().getCourseTarget();
         boolean hovered = contains(Global.getSettings().getMouseX(), Global.getSettings().getMouseY());
         Color color = onCourse ? Misc.getPositiveHighlightColor() : hovered ? Misc.getBrightPlayerColor() : Misc.getBasePlayerColor();
         sprite.setSize(SIZE, SIZE);
         sprite.setColor(color);
         sprite.setAlphaMult(alphaMult * (onCourse || hovered ? 1f : REST_ALPHA));
-        sprite.render(Math.round(position.getX()), Math.round(position.getCenterY() - SIZE / 2f));
+        sprite.render(Math.round(left()), Math.round(cell.getCenterY() - SIZE / 2f));
     }
 
     // an unconsumed click closes the tooltip
     @Override
     public void processInput(List<InputEventAPI> events) {
-        place();
+        if (!attached()) return;
         for (InputEventAPI event : events) {
             if (event.isConsumed() || !event.isLMBEvent() || !contains(event.getX(), event.getY())) continue;
             event.consume();
@@ -60,20 +57,19 @@ final class CourseArrow extends BaseCustomUIPanelPlugin {
         }
     }
 
-    // anchoring on the cell throws when the tooltip sorts its children, the cell is no sibling
-    // rows run before their table is attached, so the offset is taken once the tooltip shows
-    private void place() {
-        if (placed) return;
-        PositionAPI parent = position.getParent();
-        PositionAPI box = cell.getPosition();
-        position.setSize(SIZE, box.getHeight());
-        position.inTL(box.getX() + box.getWidth() - SIZE - INSET - parent.getX(),
-                parent.getY() + parent.getHeight() - box.getY() - box.getHeight());
-        placed = true;
+    // another mod can remove the table after the tooltip shows, its cells then no longer lead up to the host
+    private boolean attached() {
+        for (PositionAPI position = cell; position != null; position = position.getParent()) {
+            if (position == host) return true;
+        }
+        return false;
+    }
+
+    private float left() {
+        return cell.getX() + cell.getWidth() - SIZE - INSET;
     }
 
     private boolean contains(float x, float y) {
-        return x >= position.getX() && x < position.getX() + position.getWidth()
-                && y >= position.getY() && y < position.getY() + position.getHeight();
+        return x >= left() && x < left() + SIZE && y >= cell.getY() && y < cell.getY() + cell.getHeight();
     }
 }

@@ -8,6 +8,9 @@ None
 
 --------------------------- Changelog -----------------------------
 
+1.2.b - UNRELEASED
+Fixed - Set course arrows off their rows when a mod replaces the price tables
+
 1.2.a
 Added - Set course arrows: click the arrow on a commodity price table row to set course there
 

@@ -36,7 +36,7 @@ With **On hover**, the last hovered tile stays expanded. Each row keeps its widt
 
 ## Compatibility
 
-Works with markets added by other mods. Conflicts with mods that also reposition these buttons. Set course arrows only show in the cargo tooltip's tables, not in tables other screens build.
+Works with markets added by other mods. Conflicts with mods that also reposition these buttons. Set course arrows only show in the cargo tooltip's tables, not in tables other screens build or that mods put in their place, like Theory of Toolbox (AoTD).
 
 ## License
 

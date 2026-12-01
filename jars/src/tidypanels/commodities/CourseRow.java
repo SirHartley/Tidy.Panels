@@ -32,11 +32,11 @@ final class CourseRow implements Runnable {
         if (cells.isEmpty() || !(cells.get(cells.size() - 1) instanceof UIComponentAPI last)) return;
         UIPanelAPI cell = last.getParent();
         if (cell == null) return;
-        // tables in tooltips skip input, so the arrow sits on the tooltip itself
+        // tables in tooltips skip input, so the arrow's panel sits on the tooltip and is never placed
         if (panel == null) {
-            panel = Global.getSettings().createCustom(CourseArrow.SIZE, cell.getPosition().getHeight(), arrow);
+            panel = Global.getSettings().createCustom(CourseArrow.SIZE, CourseArrow.SIZE, arrow);
             tooltip.addCustomDoNotSetPosition(panel);
         }
-        arrow.follow(panel.getPosition(), cell);
+        arrow.follow(panel.getPosition().getParent(), cell.getPosition());
     }
 }
